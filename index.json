@@ -27,6 +27,30 @@
       },
       "versions": [
         {
+          "version": "0.2.0",
+          "publishTimestamp": 1797945892,
+          "engines": {
+            "dsh": ">=0.3.0-rc.1 <0.3.1-0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/catwithoutear/dsh-redmine",
+            "commit": "cc8847839be108a393e25a1df6f55e88cf97eb82"
+          }
+        },
+        {
+          "version": "0.1.8",
+          "publishTimestamp": 1797945756,
+          "engines": {
+            "dsh": ">=0.3.0-rc.1 <0.3.1-0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/catwithoutear/dsh-redmine",
+            "commit": "15cddbe7499cf8ffcf4ad49f1db0f3d5415912ab"
+          }
+        },
+        {
           "version": "0.1.7",
           "publishTimestamp": 1797920808,
           "engines": {
