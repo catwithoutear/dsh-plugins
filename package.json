@@ -1,0 +1,15 @@
+{
+  "name": "catwithoutear-dsh-plugins-index",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DSH plugin market index (format: 1) and online update manifests for catwithoutear's DeepSeek Harness plugins.",
+  "scripts": {
+    "validate": "node scripts/validate-index.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {}
+}

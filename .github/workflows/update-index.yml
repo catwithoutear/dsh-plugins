@@ -1,0 +1,65 @@
+name: Update Plugin Index
+
+on:
+  repository_dispatch:
+    types: [plugin-released]
+  workflow_dispatch:
+    inputs:
+      payload_json:
+        description: 'JSON payload for scripts/update-index.mjs'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-index-main
+  cancel-in-progress: false
+
+jobs:
+  update-index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Apply release payload to index.json and updates/
+        env:
+          DISPATCH_PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+          MANUAL_PAYLOAD: ${{ inputs.payload_json }}
+        run: |
+          node - <<'NODE'
+          import fs from 'node:fs';
+          import { applyPluginRelease } from './scripts/update-index.mjs';
+
+          const raw = process.env.MANUAL_PAYLOAD && process.env.MANUAL_PAYLOAD.trim()
+            ? process.env.MANUAL_PAYLOAD
+            : process.env.DISPATCH_PAYLOAD;
+          const payload = JSON.parse(raw);
+          const res = applyPluginRelease(process.cwd(), payload);
+          console.log(JSON.stringify(res, null, 2));
+          fs.appendFileSync(process.env.GITHUB_ENV, `RELEASE_NAME=${res.name}\nRELEASE_VERSION=${res.version}\n`);
+          NODE
+
+      - name: Validate index and run tests
+        run: |
+          npm run validate
+          npm test
+
+      - name: Commit and push index updates
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.json updates/
+          if git diff --cached --quiet; then
+            echo "No changes to index.json or updates/"
+            exit 0
+          fi
+          git commit -m "chore(index): release ${RELEASE_NAME} v${RELEASE_VERSION}"
+          git push origin main

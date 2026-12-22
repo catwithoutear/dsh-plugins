@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "dsh-redmine",
+  "version": "0.1.7",
+  "tag": "v0.1.7",
+  "commit": "b3e335b05aab7fdb70d85bd9415145e9c6a2dfa9",
+  "path": "",
+  "engines": {
+    "dsh": ">=0.3.0-rc.1 <0.3.1-0"
+  },
+  "repository": "https://github.com/catwithoutear/dsh-redmine",
+  "publishedAt": "2026-12-22T06:26:48.000Z",
+  "notes": "## New features\n- Replaced multi-row status transition buttons with a compact left-aligned WAI-ARIA dropdown.\n- Added click-to-preview image lightbox modal for inline raster attachment images.\n- Added detail drawer drag-resize (360px-85%, keyboard accessible, persisted) and in-place expand/restore.\n- Moved theme setting (`auto` / `light` / `dark`) to DSH Settings with zero-reload hot-switching.\n- Consolidated toolbar into 2 rows with unified filter dropdowns (version/scope/status/tracker) and conditional reset.\n\n## Fixed bugs\n- Fixed reverse-proxy `http:` -> `https:` same-host attachment image proxy downloads (`502 ATTACHMENT_ORIGIN_MISMATCH`) and broken-image `alt` clipping."
+}

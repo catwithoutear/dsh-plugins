@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "dsh-keystone",
+  "version": "0.10.7",
+  "tag": "v0.10.7",
+  "commit": "c3ccd96995bbbd7d27c0f2cbaa39020bf5633549",
+  "path": "",
+  "engines": {
+    "dsh": ">=0.2.2-alpha.2 <0.3.1-0"
+  },
+  "repository": "https://github.com/catwithoutear/dsh-keystone",
+  "publishedAt": "2026-12-14T05:51:36.000Z",
+  "notes": "Release v0.10.7"
+}

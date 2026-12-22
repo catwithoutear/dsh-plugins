@@ -1,0 +1,104 @@
+{
+  "format": 1,
+  "title": {
+    "en": "catwithoutear DSH Plugins",
+    "zh": "catwithoutear 的 DSH 插件"
+  },
+  "description": {
+    "en": "DeepSeek Harness plugins maintained by catwithoutear (Redmine Workbench, Keystone, Prompt Preview & History).",
+    "zh": "catwithoutear 维护的 DeepSeek Harness 插件索引（Redmine 工作台、拱心石 Keystone、提示词预览与历史）。"
+  },
+  "plugins": [
+    {
+      "name": "dsh-redmine",
+      "title": {
+        "en": "Redmine Workbench",
+        "zh": "Redmine 工作台"
+      },
+      "description": {
+        "en": "Native Scutech Redmine (DBackup) workbench, session companion bar, settings panel, and guarded agent tools for DeepSeek Harness.",
+        "zh": "DeepSeek Harness 的 Scutech Redmine (DBackup) 原生工作台、会话伴随栏、配置面板与对话 Agent 工具插件。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2MiPgogIDx0aXRsZSBpZD0idGl0bGUiPkRTSCBSZWRtaW5lPC90aXRsZT4KICA8ZGVzYyBpZD0iZGVzYyI+UmVkbWluZSB3b3JrYmVuY2ggYW5kIGlzc3VlIHRyYWNraW5nIHBsdWdpbiBmb3IgRGVlcFNlZWsgSGFybmVzcy48L2Rlc2M+CiAgPHJlY3QgeD0iNiIgeT0iMTAiIHdpZHRoPSI1MiIgaGVpZ2h0PSI0NCIgcng9IjEwIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBhdGggZD0iTTYgMjJoNTJNMjQgMjJ2MzJNNDIgMjJ2MzIiIHN0cm9rZT0iY3VycmVudENvbG9yIiBzdHJva2Utd2lkdGg9IjMuNSIvPgogIDxyZWN0IHg9IjEyIiB5PSIyOSIgd2lkdGg9IjciIGhlaWdodD0iMTAiIHJ4PSIyIiBmaWxsPSJjdXJyZW50Q29sb3IiLz4KICA8cmVjdCB4PSIyOS41IiB5PSIyOSIgd2lkdGg9IjciIGhlaWdodD0iMTYiIHJ4PSIyIiBmaWxsPSJjdXJyZW50Q29sb3IiLz4KICA8cmVjdCB4PSI0NyIgeT0iMjkiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIHJ4PSIyIiBmaWxsPSJjdXJyZW50Q29sb3IiLz4KPC9zdmc+Cg==",
+      "author": "catwithoutear",
+      "homepage": "https://github.com/catwithoutear/dsh-redmine#readme",
+      "repository": {
+        "url": "https://github.com/catwithoutear/dsh-redmine"
+      },
+      "versions": [
+        {
+          "version": "0.1.7",
+          "publishTimestamp": 1797920808,
+          "engines": {
+            "dsh": ">=0.3.0-rc.1 <0.3.1-0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/catwithoutear/dsh-redmine",
+            "commit": "b3e335b05aab7fdb70d85bd9415145e9c6a2dfa9"
+          }
+        }
+      ]
+    },
+    {
+      "name": "dsh-keystone",
+      "title": {
+        "en": "DSH Keystone",
+        "zh": "DSH Keystone"
+      },
+      "description": {
+        "en": "Engineering collaboration and delivery workbench.",
+        "zh": "拱心石·工程协作与交付工作台"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2MiPgogIDx0aXRsZSBpZD0idGl0bGUiPktleXN0b25lPC90aXRsZT4KICA8ZGVzYyBpZD0iZGVzYyI+QW4gb3JpZ2luYWwgYXJjaCBoZWxkIHRvZ2V0aGVyIGJ5IGl0cyBjZW50cmFsIGtleXN0b25lLjwvZGVzYz4KICA8cGF0aCBmaWxsPSIjMzk2M0I4IiBkPSJNNSA1OFYzOWMwLTEwIDQtMTkgMTItMjVsOSAxMmMtNCAzLTYgOC02IDEzdjE5SDVabTU0IDBINDRWMzljMC01LTItMTAtNi0xM2w5LTEyYzggNiAxMiAxNSAxMiAyNXYxOVoiLz4KICA8cGF0aCBmaWxsPSIjRDg4RTJBIiBkPSJNMjMgN2gxOGwtNCAyM0gyN0wyMyA3WiIvPgo8L3N2Zz4K",
+      "author": "catwithoutear",
+      "homepage": "https://github.com/catwithoutear/dsh-keystone#readme",
+      "repository": {
+        "url": "https://github.com/catwithoutear/dsh-keystone"
+      },
+      "versions": [
+        {
+          "version": "0.10.7",
+          "publishTimestamp": 1797227496,
+          "engines": {
+            "dsh": ">=0.2.2-alpha.2 <0.3.1-0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/catwithoutear/dsh-keystone",
+            "commit": "c3ccd96995bbbd7d27c0f2cbaa39020bf5633549"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@catwithoutear/dsh-prompt-assist",
+      "title": {
+        "en": "Prompt Preview & History",
+        "zh": "提示词预览与历史"
+      },
+      "description": {
+        "en": "Next-prompt previews, manual continuation and one-click instruction clarification in the native composer, with Up/Down prompt history, a configurable auxiliary model and remappable shortcuts.",
+        "zh": "原生输入框中的下一句预览、手动续写与一键指令澄清，支持上下键回顾提示词历史、可配置辅助模型与自定义快捷键。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij48cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iNTYiIGhlaWdodD0iNTYiIHJ4PSIxNiIgZmlsbD0iIzI0NGU2NiIvPjxwYXRoIGQ9Im0xNyAyMyA5IDgtOSA4bTE0IDBoMTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U1ZjRmNCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJtNDQgMTQgMiA2IDYgMi02IDItMiA2LTItNi02LTIgNi0yeiIgZmlsbD0iIzhmZDhjNSIvPjwvc3ZnPgo=",
+      "author": "catwithoutear",
+      "homepage": "https://github.com/catwithoutear/dsh-prompt-assist#readme",
+      "repository": {
+        "url": "https://github.com/catwithoutear/dsh-prompt-assist"
+      },
+      "versions": [
+        {
+          "version": "1.4.0",
+          "publishTimestamp": 1797227714,
+          "engines": {
+            "dsh": ">=0.2.1-rc.3 <0.2.2-alpha.0 || >=0.2.2-alpha.2 <0.2.3-0 || >=0.2.3-alpha.4 <0.2.4-0 || >=0.3.0-rc.1 <0.3.1-0"
+          },
+          "source": {
+            "type": "npm"
+          }
+        }
+      ]
+    }
+  ]
+}
