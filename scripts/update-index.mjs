@@ -52,7 +52,11 @@ export function slugForPackage(pkgName) {
     .toLowerCase();
 }
 
-export function applyPluginRelease(rootDir, payload) {
+export function applyPluginRelease(rootDir, rawPayload) {
+  const payload =
+    rawPayload && typeof rawPayload === 'object' && rawPayload.release && typeof rawPayload.release === 'object'
+      ? rawPayload.release
+      : rawPayload;
   if (!payload || typeof payload !== 'object') {
     throw new Error('Release payload must be a JSON object');
   }
