@@ -16,8 +16,8 @@
         "zh": "Redmine 工作台"
       },
       "description": {
-        "en": "Native Scutech Redmine (DBackup) workbench, session companion bar, settings panel, and guarded agent tools for DeepSeek Harness.",
-        "zh": "DeepSeek Harness 的 Scutech Redmine (DBackup) 原生工作台、会话伴随栏、配置面板与对话 Agent 工具插件。"
+        "en": "Generic Redmine workbench, customizable Profile engine, session companion bar, right-sidebar issue drawer, and guarded agent tools for DeepSeek Harness.",
+        "zh": "DeepSeek Harness 通用 Redmine 工作台、自定义 Profile 护栏、会话伴随栏、右侧轻抽屉与对话 Agent 工具插件。"
       },
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2MiPgogIDx0aXRsZSBpZD0idGl0bGUiPkRTSCBSZWRtaW5lPC90aXRsZT4KICA8ZGVzYyBpZD0iZGVzYyI+UmVkbWluZSB3b3JrYmVuY2ggYW5kIGlzc3VlIHRyYWNraW5nIHBsdWdpbiBmb3IgRGVlcFNlZWsgSGFybmVzcy48L2Rlc2M+CiAgPHJlY3QgeD0iNiIgeT0iMTAiIHdpZHRoPSI1MiIgaGVpZ2h0PSI0NCIgcng9IjEwIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBhdGggZD0iTTYgMjJoNTJNMjQgMjJ2MzJNNDIgMjJ2MzIiIHN0cm9rZT0iY3VycmVudENvbG9yIiBzdHJva2Utd2lkdGg9IjMuNSIvPgogIDxyZWN0IHg9IjEyIiB5PSIyOSIgd2lkdGg9IjciIGhlaWdodD0iMTAiIHJ4PSIyIiBmaWxsPSJjdXJyZW50Q29sb3IiLz4KICA8cmVjdCB4PSIyOS41IiB5PSIyOSIgd2lkdGg9IjciIGhlaWdodD0iMTYiIHJ4PSIyIiBmaWxsPSJjdXJyZW50Q29sb3IiLz4KICA8cmVjdCB4PSI0NyIgeT0iMjkiIHdpZHRoPSI2IiBoZWlnaHQ9IjgiIHJ4PSIyIiBmaWxsPSJjdXJyZW50Q29sb3IiLz4KPC9zdmc+Cg==",
       "author": "catwithoutear",
@@ -26,6 +26,90 @@
         "url": "https://github.com/catwithoutear/dsh-redmine"
       },
       "versions": [
+        {
+          "version": "0.2.7",
+          "publishTimestamp": 1798158663,
+          "engines": {
+            "dsh": ">=0.3.0-rc.1 <0.3.1-0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/catwithoutear/dsh-redmine",
+            "commit": "af09b16566b0c5bf6d27f8b45c346153eaeeea79"
+          }
+        },
+        {
+          "version": "0.2.6",
+          "publishTimestamp": 1798110277,
+          "engines": {
+            "dsh": ">=0.3.0-rc.1 <0.3.1-0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/catwithoutear/dsh-redmine",
+            "commit": "39441a92970e6a8e88bdbf9f2842ee86742277a1"
+          }
+        },
+        {
+          "version": "0.2.5",
+          "publishTimestamp": 1798106492,
+          "engines": {
+            "dsh": ">=0.3.0-rc.1 <0.3.1-0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/catwithoutear/dsh-redmine",
+            "commit": "29a4ccfb53c4ad9253adf94d31c939d3ab941b75"
+          }
+        },
+        {
+          "version": "0.2.4",
+          "publishTimestamp": 1798103747,
+          "engines": {
+            "dsh": ">=0.3.0-rc.1 <0.3.1-0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/catwithoutear/dsh-redmine",
+            "commit": "e046a48e8234384566812a0fb8e5abc11b6dfb62"
+          }
+        },
+        {
+          "version": "0.2.3",
+          "publishTimestamp": 1798101444,
+          "engines": {
+            "dsh": ">=0.3.0-rc.1 <0.3.1-0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/catwithoutear/dsh-redmine",
+            "commit": "f5238015769e58eb3b8f401e56c4991e8e9a30b5"
+          }
+        },
+        {
+          "version": "0.2.2",
+          "publishTimestamp": 1798101230,
+          "engines": {
+            "dsh": ">=0.3.0-rc.1 <0.3.1-0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/catwithoutear/dsh-redmine",
+            "commit": "41cf497729106f8c3f1b6e04a578410e3f8ef7a4"
+          }
+        },
+        {
+          "version": "0.2.1",
+          "publishTimestamp": 1798096296,
+          "engines": {
+            "dsh": ">=0.3.0-rc.1 <0.3.1-0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/catwithoutear/dsh-redmine",
+            "commit": "f218078d3ee8fdacdceecf7945cb27e031832932"
+          }
+        },
         {
           "version": "0.2.0",
           "publishTimestamp": 1797945892,
