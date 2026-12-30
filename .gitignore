@@ -7,7 +7,11 @@ tmp/
 # Local workspace agent links (source of truth lives under skills/)
 .agents/
 
-# Repository-owned agent guidance and ignore rules override the
+# Repository-owned agent guidance, policies, and ignore rules override the
 # user's global ignores so a fresh clone keeps the same workflow.
 !.gitignore
 !AGENTS.md
+!.rules/
+!.rules/**
+!plugins/**/.rules/
+!plugins/**/.rules/**

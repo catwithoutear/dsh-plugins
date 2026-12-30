@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redmine 任务工作台 - DSH Redmine</title>
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #dsh-redmine-companion-mount {
+      flex-shrink: 0;
+    }
+    #dsh-redmine-workbench-mount {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #dsh-redmine-workbench-mount > .rm-root {
+      height: 100%;
+      flex: 1 1 auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="dsh-redmine-companion-mount"></div>
+  <div id="dsh-redmine-workbench-mount"></div>
+  <script type="module">
+    import { RedmineWorkbenchApiClient } from './core/api-client.js';
+    import { RedmineWorkbenchView } from './views/workbench.js';
+    import { RedmineCompanionBar } from './views/companion-bar.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get('sessionId') || null;
+    const apiClient = new RedmineWorkbenchApiClient({ basePrefix: '/api/redmine' });
+
+    const workbench = new RedmineWorkbenchView({
+      mountEl: document.getElementById('dsh-redmine-workbench-mount'),
+      apiClient,
+      sessionId,
+    });
+
+    if (sessionId) {
+      const companion = new RedmineCompanionBar({
+        mountEl: document.getElementById('dsh-redmine-companion-mount'),
+        apiClient,
+        sessionId,
+        onStageTimesheetEntry: (entry) => workbench.stageTimesheetEntry(entry),
+        onOpenIssueInWorkbench: (issueId) => workbench.openIssueDetail(issueId),
+        onNotify: (msg) => {
+          workbench.state.bannerMessage = msg;
+          workbench.render();
+        },
+      });
+      companion.init().catch(console.error);
+    }
+
+    workbench.init().catch(console.error);
+  </script>
+</body>
+</html>

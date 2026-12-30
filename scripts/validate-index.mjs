@@ -16,6 +16,41 @@ const LOWER_SHA40_RE = /^[0-9a-f]{40}$/;
 const MAX_ICON_BYTES = 32 * 1024;
 const DATA_SVG_PREFIX = 'data:image/svg+xml;base64,';
 
+export function compareSemver(a, b) {
+  const ma = SEMVER_RE.exec(String(a));
+  const mb = SEMVER_RE.exec(String(b));
+  if (!ma || !mb) return String(a).localeCompare(String(b));
+  for (let i = 1; i <= 3; i += 1) {
+    const diff = Number(ma[i]) - Number(mb[i]);
+    if (diff !== 0) return diff;
+  }
+  const pa = ma[4] ? ma[4].split('.') : [];
+  const pb = mb[4] ? mb[4].split('.') : [];
+  if (pa.length === 0 && pb.length === 0) return 0;
+  if (pa.length === 0) return 1;
+  if (pb.length === 0) return -1;
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i += 1) {
+    if (i >= pa.length) return -1;
+    if (i >= pb.length) return 1;
+    if (pa[i] === pb[i]) continue;
+    const na = /^\d+$/.test(pa[i]);
+    const nb = /^\d+$/.test(pb[i]);
+    if (na && nb) return Number(pa[i]) - Number(pb[i]);
+    if (na) return -1;
+    if (nb) return 1;
+    return pa[i] > pb[i] ? 1 : -1;
+  }
+  return 0;
+}
+
+export function slugForPackage(pkgName) {
+  return String(pkgName)
+    .replace(/^@[^/]+\//, '')
+    .replace(/[^a-zA-Z0-9._-]+/g, '-')
+    .toLowerCase();
+}
+
 function assert(cond, msg) {
   if (!cond) throw new Error(msg);
 }
@@ -131,7 +166,7 @@ export function validateUpdateManifestObject(doc, fileLabel = 'update.json') {
   assert(doc.schema === 1, `${fileLabel}.schema must be 1`);
   assert(typeof doc.name === 'string' && doc.name.trim().length > 0, `${fileLabel}.name required`);
   assert(typeof doc.version === 'string' && SEMVER_RE.test(doc.version), `${fileLabel}.version invalid SemVer`);
-  assert(typeof doc.tag === 'string' && /^v?[0-9A-Za-z._-]+$/.test(doc.tag), `${fileLabel}.tag invalid`);
+  assert(typeof doc.tag === 'string' && /^(?:[0-9A-Za-z._-]+@)?v?[0-9A-Za-z._-]+$/.test(doc.tag), `${fileLabel}.tag invalid`);
   assert(typeof doc.commit === 'string' && LOWER_SHA40_RE.test(doc.commit), `${fileLabel}.commit must be 40-char lowercase SHA`);
   assert(typeof doc.path === 'string' && !doc.path.startsWith('/') && !doc.path.includes('..'), `${fileLabel}.path invalid`);
   validateHttpsUrl(doc.repository, `${fileLabel}.repository`);
@@ -154,19 +189,27 @@ export function validateRepo(rootDir = ROOT) {
     : [];
 
   for (const file of updateFiles) {
+    const slug = file.replace(/\.json$/, '');
     const manifest = JSON.parse(fs.readFileSync(path.join(updatesDir, file), 'utf8'));
     validateUpdateManifestObject(manifest, `updates/${file}`);
-    const match = indexDoc.plugins.find((p) => p.name === manifest.name);
+    const match = indexDoc.plugins.find(
+      (p) => p.name === manifest.name || slugForPackage(p.name) === slug
+    );
     assert(match, `updates/${file} references plugin "${manifest.name}" not found in index.json`);
     const latest = match.versions[0];
-    assert(
-      latest.version === manifest.version,
-      `updates/${file} version (${manifest.version}) does not match index.json latest (${latest.version})`
-    );
     if (latest.source.type === 'git') {
+      assert(
+        latest.version === manifest.version,
+        `updates/${file} version (${manifest.version}) does not match index.json latest (${latest.version})`
+      );
       assert(
         latest.source.commit === manifest.commit,
         `updates/${file} commit (${manifest.commit}) does not match index.json latest (${latest.source.commit})`
+      );
+    } else {
+      assert(
+        compareSemver(latest.version, manifest.version) >= 0,
+        `updates/${file} frozen legacy version (${manifest.version}) must not exceed index.json latest (${latest.version})`
       );
     }
   }

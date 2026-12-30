@@ -8,10 +8,46 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['22', '24']
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - run: npm run validate
-      - run: npm test
+          node-version: ${{ matrix.node-version }}
+
+      - name: Verify root index, sanitization, and monorepo contracts
+        run: npm run verify
+
+      - name: Verify plugins/dsh-redmine
+        working-directory: plugins/dsh-redmine
+        run: |
+          npm run check:dsh
+          npm run check:sanitized
+          npm run probe:self-test
+          npm test
+          npm pack --dry-run --ignore-scripts
+
+      - name: Verify plugins/dsh-keystone
+        working-directory: plugins/dsh-keystone
+        run: |
+          node scripts/build-client.mjs --check
+          node scripts/check.mjs
+          node --test test/*.js
+          npm pack --dry-run --ignore-scripts
+
+      - name: Verify plugins/dsh-prompt-assist
+        working-directory: plugins/dsh-prompt-assist
+        run: |
+          npm ci --include=dev
+          npm run build
+          npm run check
+          npm test
+          npm run verify:versions
+          npm pack --dry-run --ignore-scripts
+
+      - name: Check whitespace and diff markers
+        run: git diff --check
