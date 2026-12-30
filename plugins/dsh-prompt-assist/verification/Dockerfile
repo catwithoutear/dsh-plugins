@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1.7
 #
 # Two stages:
-#   1. build   - installs the repository, runs the package's own prepack
-#                (build + check + tests) and produces the publishable tarball.
+#   1. build   - installs the repository, runs build + check + tests,
+#                and produces the publishable tarball.
 #   2. runtime - installs one exact @deepseek-ai/dsh host, the harness's
 #                Playwright test runner, and a Chromium build; then runs the
 #                real web profile against the packed tarball.
@@ -22,7 +22,7 @@ WORKDIR /repo
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN mkdir -p /out && npm pack --pack-destination /out
+RUN npm run build && npm run check && npm test && mkdir -p /out && npm pack --pack-destination /out
 
 FROM ${NODE_IMAGE} AS runtime
 ARG NPM_REGISTRY=https://registry.npmjs.org
