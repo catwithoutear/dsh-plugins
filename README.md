@@ -1,20 +1,26 @@
 # DSH Plugins (`catwithoutear/dsh-plugins`)
 
-Unified DeepSeek Harness (DSH) custom plugin market index (`format: 1`), online update manifests (`updates/*.json`, `schema: 1`), and Linux X11 isolated Desktop QA tooling for plugins maintained by `catwithoutear`.
+Public Monorepo for DeepSeek Harness (DSH) plugins maintained by `catwithoutear`, uniting:
 
-> This repository is **public** and stores **public-safe metadata and generic tooling only** (`index.json`, inline SVG icons, release update manifests, and the Desktop QA runner/skill). Private plugin repositories (`dsh-redmine`, `dsh-keystone`) remain private and are fetched directly via your local Git/SSH credentials when installed.
+1. **Three public npm-distributed plugins** under `plugins/*` (`@catwithoutear/dsh-redmine`, `@catwithoutear/dsh-keystone`, `@catwithoutear/dsh-prompt-assist`).
+2. **DSH custom plugin market index** (`index.json`, `format: 1`) and **frozen legacy update manifests** (`updates/*.json`, `schema: 1`).
+3. **Monorepo verification, sanitization, upstream DSH sync, and Linux X11 isolated Desktop QA tooling** (`scripts/`, `tools/`, `skills/`).
+
+> All source code and metadata in this repository are **public** and strictly sanitized (`npm run check:sanitized`). Every package in this monorepo is distributed via public npm (`https://registry.npmjs.org`) under the unified **MITNC-1.1** (`LicenseRef-MITNC-1.1`) license.
 
 ## Plugins
 
-| Plugin | Package | Source | Visibility | Update Manifest |
-| :--- | :--- | :--- | :--- | :--- |
-| **Redmine 工作台 / Redmine Workbench** | [`dsh-redmine`](https://github.com/catwithoutear/dsh-redmine) | `git` (`catwithoutear/dsh-redmine`) | Private code repo | [`updates/dsh-redmine.json`](updates/dsh-redmine.json) |
-| **拱心石 / DSH Keystone** | [`dsh-keystone`](https://github.com/catwithoutear/dsh-keystone) | `git` (`catwithoutear/dsh-keystone`) | Private code repo | [`updates/dsh-keystone.json`](updates/dsh-keystone.json) |
-| **提示词预览与历史 / Prompt Preview & History** | [`@catwithoutear/dsh-prompt-assist`](https://github.com/catwithoutear/dsh-prompt-assist) | `npm` (`registry.npmjs.org`) | Public npm package | npm registry |
+| Plugin | npm Package | Directory | Cordis ID | Distribution | License |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Redmine 工作台 / Redmine Workbench** | [`@catwithoutear/dsh-redmine`](plugins/dsh-redmine/README.md) | `plugins/dsh-redmine` | `dsh-redmine` | Public npm (`registry.npmjs.org`) | MITNC-1.1 (`SEE LICENSE IN LICENSE`) |
+| **拱心石 / DSH Keystone** | [`@catwithoutear/dsh-keystone`](plugins/dsh-keystone/README.md) | `plugins/dsh-keystone` | `keystone` | Public npm (`registry.npmjs.org`) | MITNC-1.1 (`SEE LICENSE IN LICENSE`) |
+| **提示词预览与历史 / Prompt Preview & History** | [`@catwithoutear/dsh-prompt-assist`](plugins/dsh-prompt-assist/README.md) | `plugins/dsh-prompt-assist` | `dsh-prompt-assist` | Public npm (`registry.npmjs.org`) | MITNC-1.1 (`SEE LICENSE IN LICENSE`) |
 
-See [`index.json`](index.json) for the authoritative release versions, commit SHAs, and `engines.dsh` compatibility ranges.
+See [`index.json`](index.json) for published versions, timestamps, and `engines.dsh` compatibility ranges.
 
-## Add Index in DeepSeek Harness
+## Install in DeepSeek Harness
+
+### Option A: DSH Custom Plugin Index (Discover)
 
 1. Open **Settings → Plugins** and enable **Custom plugin indexes** (experimental).
 2. Open **Discover → Add index source** and paste:
@@ -23,41 +29,69 @@ See [`index.json`](index.json) for the authoritative release versions, commit SH
    https://raw.githubusercontent.com/catwithoutear/dsh-plugins/main/index.json
    ```
 
-3. Browse and install plugins directly from Discover. Private Git plugins (`dsh-redmine`, `dsh-keystone`) automatically use your local Git credential helper or `~/.ssh` keys.
+3. Browse and install `@catwithoutear/dsh-redmine`, `@catwithoutear/dsh-keystone`, or `@catwithoutear/dsh-prompt-assist` directly from Discover. All three packages are fetched from public npm—no local Git or SSH credentials are required.
 
-## Update Manifests
-
-Git-sourced plugins also publish `schema: 1` update manifests kept in lockstep with the latest version in `index.json`:
-
-- `dsh-redmine`: `https://raw.githubusercontent.com/catwithoutear/dsh-plugins/main/updates/dsh-redmine.json`
-- `dsh-keystone`: `https://raw.githubusercontent.com/catwithoutear/dsh-plugins/main/updates/dsh-keystone.json`
-
-## Release Sync
-
-### Automated Sync (GitHub Actions)
-
-Upstream plugin release workflows dispatch `repository_dispatch` (`event_type: plugin-released`) to this repository using `PLUGIN_INDEX_DISPATCH_TOKEN`. `.github/workflows/update-index.yml` runs `scripts/update-index.mjs`, validates `index.json` and `updates/*.json`, runs the test suite, and commits updates to `main`. Manual dispatch is also supported via `workflow_dispatch` with `payload_json`.
-
-### Manual Local Fallback
-
-When syncing from a local checkout without a dispatch token:
+### Option B: Direct CLI Install
 
 ```bash
-node scripts/sync-from-local.mjs --dir /path/to/dsh-redmine --repo https://github.com/catwithoutear/dsh-redmine --source git
-node scripts/sync-from-local.mjs --dir /path/to/dsh-prompt-assist --repo https://github.com/catwithoutear/dsh-prompt-assist --source npm
+dsh plugin add @catwithoutear/dsh-redmine
+dsh plugin add @catwithoutear/dsh-keystone
+dsh plugin add @catwithoutear/dsh-prompt-assist
 ```
 
-Or apply a release payload directly:
+## Legacy `updates/*.json` Compatibility
+
+`updates/dsh-redmine.json` (pinned at `0.2.8`) and `updates/dsh-keystone.json` (pinned at `0.10.7`) are **frozen legacy compatibility manifests** (`schema: 1`) retained solely for users on historical pre-migration installs (`dsh-redmine <= 0.2.8` and `dsh-keystone <= 0.10.7`).
+
+- New npm releases (`@catwithoutear/dsh-redmine >= 0.3.0`, `@catwithoutear/dsh-keystone >= 0.11.0`) do **not** update `updates/*.json`; upgrades are handled directly through npm and DSH **Settings → Plugins**.
+- Users on legacy `dsh-redmine <= 0.2.8` or `dsh-keystone <= 0.10.7` installs should reinstall once from DSH **Discover** (or run `dsh plugin add @catwithoutear/dsh-redmine` / `dsh plugin add @catwithoutear/dsh-keystone`) to switch onto the public npm channel.
+
+## Release Workflow & Tags
+
+Releases are triggered per plugin using `<slug>@v<version>` tags (for example: `dsh-redmine@v0.3.0`, `dsh-keystone@v0.11.0`, `dsh-prompt-assist@v1.4.2`):
+
+- **`.github/workflows/verify.yml`**: Runs on `push` (`main`) and `pull_request` across Node `22` and `24` (`npm run verify`, full checks/tests/`npm pack --dry-run` for all three plugins, and `git diff --check`).
+- **`.github/workflows/release.yml`**: Triggered by `<slug>@v*` tags; verifies tag-to-`package.json` version alignment, runs root + target plugin checks, publishes to `https://registry.npmjs.org` via npm OIDC Trusted Publishing (`--access public --provenance`), and syncs `index.json` on `main`.
+- **`.github/workflows/dsh-upstream-sync.yml`**: Runs on a 6-hour schedule and `workflow_dispatch`; probes `@deepseek-ai/dsh` once via `scripts/sync-dsh-version.mjs`, smoke-installs all three packed tarballs via `dsh plugin --profile web add`, runs `npm run verify:all`, and opens/updates a compatibility PR when needed.
+- **`.github/workflows/update-index.yml`**: Manual `workflow_dispatch` fallback (`payload_json`) sharing the `index-main` concurrency group with `release.yml`.
+
+### Local Index Sync Helpers
 
 ```bash
+node scripts/sync-from-local.mjs --plugin dsh-redmine --source npm --tag dsh-redmine@v0.3.0
+node scripts/sync-from-local.mjs --plugin dsh-keystone --source npm --tag dsh-keystone@v0.11.0
+node scripts/sync-from-local.mjs --plugin dsh-prompt-assist --source npm --tag dsh-prompt-assist@v1.4.2
+# or apply a release payload JSON directly:
 node scripts/update-index.mjs --payload-file release-payload.json
 ```
 
-## Desktop QA Tooling & Skill (`dsh-desktop-qa`)
+## Development, Verification & Desktop QA
 
-This repository version-controls the Linux X11 isolated DSH Desktop QA runner and its companion agent skill:
+Requires **Node.js `>= 22.0.0`**. The root package has zero runtime dependencies (`dependencies: {}`).
 
-- `tools/dsh-desktop-qa` — dual-isolated `Xvfb` + `DSH_HOME` + `electron-user-data` runner with CDP (`127.0.0.1:19222`) and `ffmpeg` (`x11grab`) recording.
+```bash
+# Root validation, public sanitization audit, and unit tests
+npm run validate
+npm run check:sanitized
+npm test
+npm run verify                 # validate + check:sanitized + test
+
+# Full monorepo verification (root + all 3 plugins checks/tests/pack dry-run)
+npm run verify:all
+
+# Pack all 3 plugins into /tmp/dsh-plugin-qa (or custom --dest)
+npm run pack:all
+npm run qa:suite               # pack + check tools/dsh-desktop-qa readiness
+
+# Audit or update engines.dsh compatibility against @deepseek-ai/dsh
+npm run sync:dsh -- --check
+```
+
+### Desktop QA Tooling & Skill (`dsh-desktop-qa`)
+
+This repository is the source of truth for the Linux X11 dual-isolated DSH Desktop QA runner and its companion skill:
+
+- `tools/dsh-desktop-qa` — isolated `Xvfb` + `DSH_HOME` + `electron-user-data` runner with CDP (`127.0.0.1:19222`) and `ffmpeg` (`x11grab`) recording.
   - Subcommands: `install <tgz...>`, `up [--record [path.mp4]]`, `record-start [path.mp4]`, `record-stop`, `enter`, `status`, `down`, `clean`.
   - Key env overrides: `DSH_APP_DIR`, `DSH_QA_ROOT` (default `/tmp/dsh-plugin-qa`), `DSH_CDP_PORT` (default `19222`), `DSH_AB_SESSION` (default `dsh-qa`), `DSH_XVFB_RES` (default `1280x820`), `DSH_RECORD_FPS` (default `15`).
 - `skills/dsh-plugin-qa/SKILL.md` — L1/L2/L3 verification routing and dual-evidence (`mp4` + lossless `png`) checklist.
@@ -73,28 +107,27 @@ npm run qa:check
 ## Repository Structure
 
 ```text
+plugins/
+  dsh-redmine/                     @catwithoutear/dsh-redmine plugin package
+  dsh-keystone/                    @catwithoutear/dsh-keystone plugin package
+  dsh-prompt-assist/               @catwithoutear/dsh-prompt-assist plugin package
 index.json                         DSH custom plugin market index (format: 1)
-updates/*.json                     Online update manifests for git-sourced plugins (schema: 1)
+updates/*.json                     Frozen legacy compatibility manifests (schema: 1)
 scripts/validate-index.mjs         Strict offline validator for index.json & updates/*.json
-scripts/update-index.mjs           Idempotent release upserter (SemVer sort + schema validation)
-scripts/sync-from-local.mjs        Local checkout sync helper
+scripts/update-index.mjs           Idempotent index/manifest upserter
+scripts/sync-from-local.mjs        Local monorepo/checkout sync helper
+scripts/check-sanitized.mjs        Monorepo-wide public sanitization & host allowlist gate
+scripts/sync-dsh-version.mjs       Single-point @deepseek-ai/dsh compatibility probe & updater
+scripts/qa-suite.mjs               Multi-plugin verify/pack/QA orchestrator
 scripts/install-qa-tooling.mjs     Symlink installer for dsh-desktop-qa & dsh-plugin-qa
 tools/dsh-desktop-qa               Linux X11 isolated DSH Desktop QA runner
 skills/dsh-plugin-qa/SKILL.md      Companion QA routing skill
-test/*.test.mjs                    node:test unit & regression suites
-.github/workflows/verify.yml       CI verification workflow (validate + test on Node 22)
-.github/workflows/update-index.yml Automated index/manifest update workflow
-AGENTS.md                          Repository operating contract & invariants for coding agents
+test/*.test.mjs                    Root node:test unit & contract suites
+.github/workflows/                 verify.yml, release.yml, dsh-upstream-sync.yml, update-index.yml
+LICENSE                            Unified MITNC-1.1 license text
+AGENTS.md                          Monorepo operating contract & invariants for coding agents
 ```
 
-## Requirements & Local Verification
+## License
 
-- **Runtime**: Node.js `>= 22.0.0`, zero runtime dependencies (`dependencies: {}`).
-- **Checks** (also run by `.github/workflows/verify.yml` on pushes and PRs):
-
-```bash
-npm run validate
-npm test
-# or both together:
-npm run verify
-```
+Root repository and all three plugins (`@catwithoutear/dsh-redmine`, `@catwithoutear/dsh-keystone`, `@catwithoutear/dsh-prompt-assist`) are licensed under the **MIT + No Capture License (MITNC-1.1)** (`SPDX-License-Identifier: LicenseRef-MITNC-1.1`, `"license": "SEE LICENSE IN LICENSE"`). See [`LICENSE`](LICENSE) and each plugin's `LICENSE` file for full terms.

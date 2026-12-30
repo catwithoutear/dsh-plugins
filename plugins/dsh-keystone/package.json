@@ -1,0 +1,75 @@
+{
+  "name": "@catwithoutear/dsh-keystone",
+  "version": "0.11.0",
+  "description": "Engineering collaboration and delivery for DeepSeek Harness",
+  "license": "SEE LICENSE IN LICENSE",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "homepage": "https://github.com/catwithoutear/dsh-plugins/tree/main/plugins/dsh-keystone#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/catwithoutear/dsh-plugins.git",
+    "directory": "plugins/dsh-keystone"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0",
+    "dsh": ">=0.2.2-alpha.2 <0.4.1-0"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": ">=3.18.6-alpha.1 <4 || ^3.20.0-alpha.3"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/schemastery": {
+      "optional": true
+    }
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "src/**/*.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "docs/requirements.md",
+    "docs/usage.md",
+    "docs/verification.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.js",
+    "check": "node scripts/check.mjs",
+    "build:client": "node scripts/build-client.mjs",
+    "verify": "node scripts/check.mjs && node --test test/*.js",
+    "test:browser:graph": "node test/browser/insight-graph-click.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  }
+}

@@ -1,8 +1,6 @@
 name: Update Plugin Index
 
 on:
-  repository_dispatch:
-    types: [plugin-released]
   workflow_dispatch:
     inputs:
       payload_json:
@@ -14,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-index-main
+  group: index-main
   cancel-in-progress: false
 
 jobs:
@@ -29,28 +27,22 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Apply release payload to index.json and updates/
+      - name: Apply release payload to index.json
         env:
-          DISPATCH_PAYLOAD: ${{ toJSON(github.event.client_payload) }}
           MANUAL_PAYLOAD: ${{ inputs.payload_json }}
         run: |
           node - <<'NODE'
           import fs from 'node:fs';
           import { applyPluginRelease } from './scripts/update-index.mjs';
 
-          const raw = process.env.MANUAL_PAYLOAD && process.env.MANUAL_PAYLOAD.trim()
-            ? process.env.MANUAL_PAYLOAD
-            : process.env.DISPATCH_PAYLOAD;
-          const payload = JSON.parse(raw);
+          const payload = JSON.parse(process.env.MANUAL_PAYLOAD);
           const res = applyPluginRelease(process.cwd(), payload);
           console.log(JSON.stringify(res, null, 2));
           fs.appendFileSync(process.env.GITHUB_ENV, `RELEASE_NAME=${res.name}\nRELEASE_VERSION=${res.version}\n`);
           NODE
 
-      - name: Validate index and run tests
-        run: |
-          npm run validate
-          npm test
+      - name: Validate index and run verification suite
+        run: npm run verify
 
       - name: Commit and push index updates
         run: |

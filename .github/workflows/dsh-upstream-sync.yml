@@ -1,0 +1,102 @@
+name: dsh-upstream-sync
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      include_alpha:
+        description: 'Include alpha/canary upstream @deepseek-ai/dsh pre-releases'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  probe-and-validate:
+    name: Probe @deepseek-ai/dsh & verify all plugins
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Required because @deepseek-ai/dsh-plugin-manager spawns pnpm internally during `dsh plugin add`
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Probe npm registry for @deepseek-ai/dsh
+        id: probe
+        run: |
+          EXTRA_FLAG=""
+          if [ "${{ inputs.include_alpha }}" = "true" ]; then
+            EXTRA_FLAG="--include-alpha"
+          fi
+          set +e
+          node scripts/sync-dsh-version.mjs --check ${EXTRA_FLAG} --json-out /tmp/dsh-sync-probe.json
+          EXIT_CODE=$?
+          set -e
+          if [ "${EXIT_CODE}" -ne 0 ] && [ "${EXIT_CODE}" -ne 1 ]; then
+            exit "${EXIT_CODE}"
+          fi
+          CANDIDATE="$(node -e 'const r = JSON.parse(require("node:fs").readFileSync("/tmp/dsh-sync-probe.json", "utf8")); process.stdout.write(String(r.targetDshVersion || ""));')"
+          COVERED="$(node -e 'const r = JSON.parse(require("node:fs").readFileSync("/tmp/dsh-sync-probe.json", "utf8")); process.stdout.write(String(Boolean(r.ok)));')"
+          echo "candidate=${CANDIDATE}" >> "$GITHUB_OUTPUT"
+          echo "already_covered=${COVERED}" >> "$GITHUB_OUTPUT"
+
+      - name: Apply engines.dsh updates and pack all plugins
+        if: steps.probe.outputs.already_covered == 'false' && steps.probe.outputs.candidate != ''
+        run: |
+          node scripts/sync-dsh-version.mjs --target "${{ steps.probe.outputs.candidate }}" --apply
+          node scripts/qa-suite.mjs --pack-only --dest /tmp/dsh-smoke-pack
+
+      - name: Smoke-test real `dsh plugin --profile web add` for all 3 tarballs
+        if: steps.probe.outputs.already_covered == 'false' && steps.probe.outputs.candidate != ''
+        run: |
+          DSH_PREFIX="$(mktemp -d)"
+          HOME_SANDBOX="$(mktemp -d)"
+          npm install --prefix "${DSH_PREFIX}" "@deepseek-ai/dsh@${{ steps.probe.outputs.candidate }}"
+          for tgz in /tmp/dsh-smoke-pack/*.tgz; do
+            HOME="${HOME_SANDBOX}" "${DSH_PREFIX}/node_modules/.bin/dsh" plugin --profile web add "${tgz}"
+          done
+          rm -rf "${DSH_PREFIX}" "${HOME_SANDBOX}" /tmp/dsh-smoke-pack
+
+      - name: Run full monorepo verification suite
+        if: steps.probe.outputs.already_covered == 'false' && steps.probe.outputs.candidate != ''
+        run: npm run verify:all
+
+      - name: Open or update compatibility Pull Request
+        if: steps.probe.outputs.already_covered == 'false' && steps.probe.outputs.candidate != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CANDIDATE: ${{ steps.probe.outputs.candidate }}
+        run: |
+          BRANCH="chore/auto-dsh-${CANDIDATE}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "${BRANCH}"
+          git add plugins/
+          if git diff --cached --quiet; then
+            echo "No plugin changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: verify and expand engines.dsh for @deepseek-ai/dsh ${CANDIDATE}"
+          git push --force-with-lease origin "${BRANCH}"
+          EXISTING_PR="$(gh pr list --head "${BRANCH}" --state open --json number --jq '.[0].number // empty')"
+          if [ -z "${EXISTING_PR}" ]; then
+            gh pr create \
+              --base main \
+              --head "${BRANCH}" \
+              --title "chore(dsh): support @deepseek-ai/dsh ${CANDIDATE}" \
+              --body "Automated compatibility update verified against \`@deepseek-ai/dsh@${CANDIDATE}\` via \`dsh plugin --profile web add\` and \`npm run verify:all\` across all monorepo plugins."
+          fi

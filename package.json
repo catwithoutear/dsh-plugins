@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "DSH custom plugin market index (format: 1), online update manifests, and isolated Desktop QA tooling for catwithoutear's DeepSeek Harness plugins.",
+  "license": "SEE LICENSE IN LICENSE",
+  "description": "DSH custom plugin market index (format: 1), public npm plugin monorepo, frozen legacy update manifests, and isolated Desktop QA tooling for catwithoutear's DeepSeek Harness plugins.",
   "author": "catwithoutear",
   "homepage": "https://github.com/catwithoutear/dsh-plugins#readme",
   "repository": {
@@ -22,10 +23,15 @@
   ],
   "scripts": {
     "validate": "node scripts/validate-index.mjs",
+    "check:sanitized": "node scripts/check-sanitized.mjs",
     "test": "node --test test/*.test.mjs",
-    "verify": "npm run validate && npm test",
+    "verify": "npm run validate && npm run check:sanitized && npm test",
+    "verify:all": "npm run verify && node scripts/qa-suite.mjs --verify-only",
+    "pack:all": "node scripts/qa-suite.mjs --pack-only",
+    "qa:suite": "node scripts/qa-suite.mjs",
     "qa:check": "node scripts/install-qa-tooling.mjs --check",
-    "qa:install": "node scripts/install-qa-tooling.mjs --force"
+    "qa:install": "node scripts/install-qa-tooling.mjs --force",
+    "sync:dsh": "node scripts/sync-dsh-version.mjs"
   },
   "engines": {
     "node": ">=22.0.0"

@@ -1,0 +1,4 @@
+- insert:
+    - id: keystone
+      name: '@catwithoutear/dsh-keystone'
+      config: {}

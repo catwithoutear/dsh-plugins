@@ -1,0 +1,122 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'dsh-redmine@v*'
+      - 'dsh-keystone@v*'
+      - 'dsh-prompt-assist@v*'
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: index-main
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Ensure npm@11 for OIDC Trusted Publishing
+        run: npm install -g npm@11
+
+      - name: Parse release tag and verify package.json version
+        run: |
+          node - <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const refName = process.env.GITHUB_REF_NAME || '';
+          const match = /^(dsh-redmine|dsh-keystone|dsh-prompt-assist)@v(.+)$/.exec(refName);
+          if (!match) {
+            throw new Error(`Unsupported release tag format: ${refName}`);
+          }
+          const [, slug, tagVersion] = match;
+          const pkgPath = path.join('plugins', slug, 'package.json');
+          const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+          if (pkg.version !== tagVersion) {
+            throw new Error(`Tag version (${tagVersion}) does not match ${pkgPath} version (${pkg.version})`);
+          }
+          const distTag = tagVersion.includes('-') ? 'next' : 'latest';
+          fs.appendFileSync(
+            process.env.GITHUB_ENV,
+            `SLUG=${slug}\nVERSION=${tagVersion}\nPKG_NAME=${pkg.name}\nDIST_TAG=${distTag}\n`
+          );
+          NODE
+
+      - name: Install plugin devDependencies when lockfile requires dependencies
+        if: env.SLUG == 'dsh-prompt-assist'
+        working-directory: plugins/dsh-prompt-assist
+        run: npm ci --include=dev
+
+      - name: Run root verification gates
+        run: npm run verify
+
+      - name: Verify target plugin (dsh-redmine)
+        if: env.SLUG == 'dsh-redmine'
+        working-directory: plugins/dsh-redmine
+        run: |
+          npm run check:dsh
+          npm run check:sanitized
+          npm run probe:self-test
+          npm test
+          npm pack --dry-run --ignore-scripts
+
+      - name: Verify target plugin (dsh-keystone)
+        if: env.SLUG == 'dsh-keystone'
+        working-directory: plugins/dsh-keystone
+        run: |
+          node scripts/build-client.mjs --check
+          node scripts/check.mjs
+          node --test test/*.js
+          npm pack --dry-run --ignore-scripts
+
+      - name: Verify target plugin (dsh-prompt-assist)
+        if: env.SLUG == 'dsh-prompt-assist'
+        working-directory: plugins/dsh-prompt-assist
+        run: |
+          npm run build
+          npm run check
+          npm test
+          npm run verify:versions
+          npm pack --dry-run --ignore-scripts
+
+      - name: Publish package to npm via OIDC provenance
+        working-directory: plugins/${{ env.SLUG }}
+        run: npm publish --access public --provenance --tag "${DIST_TAG}"
+
+      - name: Sync index.json on main from release tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git checkout -B main origin/main
+            node scripts/sync-from-local.mjs --plugin "${SLUG}" --source npm --tag "${GITHUB_REF_NAME}"
+            npm run verify
+            git add index.json
+            if git diff --cached --quiet; then
+              echo "No changes to index.json"
+              exit 0
+            fi
+            git commit -m "chore(index): release ${PKG_NAME} v${VERSION}"
+            if git push origin main; then
+              exit 0
+            fi
+            echo "Push to main failed on attempt ${attempt}, retrying..."
+            sleep 2
+          done
+          echo "Failed to push index.json update to main after 3 attempts" >&2
+          exit 1

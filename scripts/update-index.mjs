@@ -10,47 +10,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateMarketIndexObject, validateUpdateManifestObject } from './validate-index.mjs';
+import {
+  compareSemver,
+  slugForPackage,
+  validateMarketIndexObject,
+  validateUpdateManifestObject,
+} from './validate-index.mjs';
+
+export { compareSemver, slugForPackage };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-
-const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
-
-export function compareSemver(a, b) {
-  const ma = SEMVER_RE.exec(String(a));
-  const mb = SEMVER_RE.exec(String(b));
-  if (!ma || !mb) return String(a).localeCompare(String(b));
-  for (let i = 1; i <= 3; i += 1) {
-    const diff = Number(ma[i]) - Number(mb[i]);
-    if (diff !== 0) return diff;
-  }
-  const pa = ma[4] ? ma[4].split('.') : [];
-  const pb = mb[4] ? mb[4].split('.') : [];
-  if (pa.length === 0 && pb.length === 0) return 0;
-  if (pa.length === 0) return 1;
-  if (pb.length === 0) return -1;
-  const len = Math.max(pa.length, pb.length);
-  for (let i = 0; i < len; i += 1) {
-    if (i >= pa.length) return -1;
-    if (i >= pb.length) return 1;
-    if (pa[i] === pb[i]) continue;
-    const na = /^\d+$/.test(pa[i]);
-    const nb = /^\d+$/.test(pb[i]);
-    if (na && nb) return Number(pa[i]) - Number(pb[i]);
-    if (na) return -1;
-    if (nb) return 1;
-    return pa[i] > pb[i] ? 1 : -1;
-  }
-  return 0;
-}
-
-export function slugForPackage(pkgName) {
-  return String(pkgName)
-    .replace(/^@[^/]+\//, '')
-    .replace(/[^a-zA-Z0-9._-]+/g, '-')
-    .toLowerCase();
-}
 
 export function applyPluginRelease(rootDir, rawPayload) {
   const payload =
@@ -80,7 +50,9 @@ export function applyPluginRelease(rootDir, rawPayload) {
     ? payload.publishTimestamp
     : Math.floor(Date.now() / 1000);
 
-  const existingIdx = indexDoc.plugins.findIndex((p) => p.name === name);
+  const existingIdx = indexDoc.plugins.findIndex(
+    (p) => p.name === name || slugForPackage(p.name) === slugForPackage(name)
+  );
   const previous = existingIdx >= 0 ? indexDoc.plugins[existingIdx] : null;
 
   const entry = {
