@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "name": "dsh-keystone",
-  "version": "0.10.7",
-  "tag": "v0.10.7",
-  "commit": "c3ccd96995bbbd7d27c0f2cbaa39020bf5633549",
-  "path": "",
+  "name": "@catwithoutear/dsh-keystone",
+  "version": "0.11.0",
+  "tag": "dsh-keystone@v0.11.0",
+  "commit": "ac244580942e0e0ba10be58171b943de429e114a",
+  "path": "plugins/dsh-keystone",
   "engines": {
-    "dsh": ">=0.2.2-alpha.2 <0.3.1-0"
+    "dsh": ">=0.2.2-alpha.2 <0.4.1-0"
   },
-  "repository": "https://github.com/catwithoutear/dsh-keystone",
-  "publishedAt": "2026-12-14T05:51:36.000Z",
-  "notes": "Release v0.10.7"
+  "repository": "https://github.com/catwithoutear/dsh-plugins",
+  "publishedAt": "2026-12-30T09:18:55.000Z",
+  "notes": "Release dsh-keystone@v0.11.0 of @catwithoutear/dsh-keystone."
 }

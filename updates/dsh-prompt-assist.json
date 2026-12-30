@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "@catwithoutear/dsh-prompt-assist",
+  "version": "1.4.2",
+  "tag": "dsh-prompt-assist@v1.4.2",
+  "commit": "ac244580942e0e0ba10be58171b943de429e114a",
+  "path": "plugins/dsh-prompt-assist",
+  "engines": {
+    "dsh": ">=0.2.1-rc.3 <0.2.2-alpha.0 || >=0.2.2-alpha.2 <0.2.3-0 || >=0.2.3-alpha.4 <0.2.4-0 || >=0.3.0-rc.1 <0.4.1-0"
+  },
+  "repository": "https://github.com/catwithoutear/dsh-plugins",
+  "publishedAt": "2026-12-30T09:18:55.000Z",
+  "notes": "Release dsh-prompt-assist@v1.4.2 of @catwithoutear/dsh-prompt-assist."
+}
