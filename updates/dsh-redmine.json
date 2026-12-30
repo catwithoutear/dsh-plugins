@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "name": "dsh-redmine",
-  "version": "0.2.8",
-  "tag": "v0.2.8",
-  "commit": "6de6c269ebd20da5b231a7f643e9b9570461efa3",
-  "path": "",
+  "name": "@catwithoutear/dsh-redmine",
+  "version": "0.3.0",
+  "tag": "dsh-redmine@v0.3.0",
+  "commit": "ac244580942e0e0ba10be58171b943de429e114a",
+  "path": "plugins/dsh-redmine",
   "engines": {
-    "dsh": ">=0.3.0-rc.1 <0.3.1-0"
+    "dsh": ">=0.3.0-rc.1 <0.4.1-0"
   },
-  "repository": "https://github.com/catwithoutear/dsh-redmine",
-  "publishedAt": "2026-12-25T03:13:07.000Z",
-  "notes": "Release v0.2.8\n\nNew features:\n- Embedded in-panel Settings panel with focus=\"profile\" auto-expand & scroll across Main and Conversation workbench views.\n- Local JSON file picker (<= 512 KB) and full probe report ({ suggestedProfile }) unwrapping for Profile v2 import.\n- Direct numeric issue-ID binding in DrawerIssuePicker for issues outside the visible assigned list.\n\nFixed bugs:\n- Fixed \"前往导入 Profile\" click no-op and settings write-rejection handling on DSH 0.3.x (0.3.0-rc.4 configForms mutate()===false + dual settingsScope/installSection compatibility, deepMatchesSubset overwrite validation, window capture Escape isolation).\n- Fixed right-sidebar drawer issue binding, unbinding, and timer toggle sending legacy payloads while updateBinding silently returned HTTP 200; unified canonical boundIssueId/timerAction mutations with 400 INVALID_PARAMS validation, single-flight concurrency & active-session guards, host-restart rev recovery, and CompanionBar external projection sync.\n\nUpgrade:\n- In DSH Settings -> Redmine -> Check for updates -> Upgrade now, or run `dsh plugin --profile web add ./dsh-redmine-0.2.8.tgz`."
+  "repository": "https://github.com/catwithoutear/dsh-plugins",
+  "publishedAt": "2026-12-30T09:18:55.000Z",
+  "notes": "Release dsh-redmine@v0.3.0 of @catwithoutear/dsh-redmine."
 }
