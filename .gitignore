@@ -1,0 +1,13 @@
+node_modules/
+*.tgz
+*.log
+.DS_Store
+tmp/
+
+# Local workspace agent links (source of truth lives under skills/)
+.agents/
+
+# Repository-owned agent guidance and ignore rules override the
+# user's global ignores so a fresh clone keeps the same workflow.
+!.gitignore
+!AGENTS.md
