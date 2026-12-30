@@ -69,8 +69,9 @@ node verification/run.mjs \
 
 ## What it proves
 
-- The publishable tarball is built by the repository's own `prepack` (build,
-  syntax check, and the `node:test` suites).
+- The publishable tarball is built after running `npm run build`, `npm run check`,
+  and the `node:test` suites (no `prepack` hook, so git-hosted installs succeed
+  under pnpm 11 without requiring `allowBuilds`).
 - The tarball installs into a fresh profile with `dsh plugin --profile web add`;
   the plugin bundle is registered in the profile and appears in
   `dsh --profile web --dump-config`.

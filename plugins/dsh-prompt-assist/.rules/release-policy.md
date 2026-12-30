@@ -112,7 +112,7 @@ Write "none" for an empty section. Keep each line short and user-facing; do not 
 
 Nothing is released from a commit that has not passed:
 
-- `npm test` and `npm run check` (also enforced by `prepack`);
+- `npm run build`, `npm run check`, and `npm test` (explicitly enforced by `verify.yml`, `release.yml`, and `verification/Dockerfile`; no `prepack` lifecycle hook so git-hosted installs work without `allowBuilds`);
 - `npm run verify:docker` for every version in `verification/dsh-versions.json`, or the green CI matrix that runs exactly that;
 - `npm run verify:versions` against the published DSH versions;
 - manual install of the pre-release when one was produced.
