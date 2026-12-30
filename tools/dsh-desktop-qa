@@ -1,0 +1,481 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DSH_APP_DIR="${DSH_APP_DIR:-/opt/DeepSeek Harness}"
+DSH_BIN="${DSH_BIN:-${DSH_APP_DIR}/deepseek-harness}"
+DSH_CLI="${DSH_CLI:-${DSH_APP_DIR}/resources/runtime/cli/bin/dsh}"
+
+TEST_ROOT="${DSH_QA_ROOT:-/tmp/dsh-plugin-qa}"
+TEST_DSH_HOME="${TEST_ROOT}/dsh-home"
+USER_DATA_DIR="${TEST_ROOT}/electron-user-data"
+CDP_PORT="${DSH_CDP_PORT:-19222}"
+AB_SESSION="${DSH_AB_SESSION:-dsh-qa}"
+XVFB_RES="${DSH_XVFB_RES:-1280x820}"
+REC_FPS="${DSH_RECORD_FPS:-15}"
+
+XAUTH_FILE="${TEST_ROOT}/Xauthority"
+DISPLAY_FILE="${TEST_ROOT}/display"
+XVFB_PID_FILE="${TEST_ROOT}/xvfb.pid"
+XVFB_LOG_FILE="${TEST_ROOT}/xvfb.log"
+APP_PID_FILE="${TEST_ROOT}/desktop.pid"
+LOG_FILE="${TEST_ROOT}/desktop.log"
+REC_PID_FILE="${TEST_ROOT}/ffmpeg.pid"
+REC_LOG_FILE="${TEST_ROOT}/ffmpeg.log"
+REC_OUT_FILE="${TEST_ROOT}/recording.path"
+
+die() { echo "[dsh-desktop-qa] ERROR: $*" >&2; exit 1; }
+
+assert_isolation() {
+  [[ -x "${DSH_BIN}" ]] || die "找不到 Desktop 可执行文件: ${DSH_BIN}"
+  [[ -x "${DSH_CLI}" ]] || die "找不到 Desktop 内置 CLI: ${DSH_CLI}"
+  command -v Xvfb >/dev/null 2>&1 || die "找不到 Xvfb (/usr/bin/Xvfb)"
+  command -v xauth >/dev/null 2>&1 || die "找不到 xauth (/usr/bin/xauth)"
+
+  mkdir -p "${TEST_DSH_HOME}" "${USER_DATA_DIR}"
+  local real_test_home real_prod_home real_test_ud real_prod_ud
+  real_test_home="$(realpath -m "${TEST_DSH_HOME}")"
+  real_prod_home="$(realpath -m "${HOME}/.dsh")"
+  real_test_ud="$(realpath -m "${USER_DATA_DIR}")"
+  real_prod_ud="$(realpath -m "${HOME}/.config/@deepseek-ai/dsh-desktop")"
+
+  [[ "${real_test_home}" != "${real_prod_home}" && "${real_test_home}" != "${real_prod_home}/"* ]] \
+    || die "安全阻断：TEST_DSH_HOME 指向了日常 ~/.dsh (${real_test_home})"
+  [[ "${real_test_ud}" != "${real_prod_ud}" && "${real_test_ud}" != "${real_prod_ud}/"* ]] \
+    || die "安全阻断：USER_DATA_DIR 指向了日常 Electron 目录 (${real_test_ud})"
+}
+
+ANCESTOR_PIDS=" $$ "
+init_ancestor_pids() {
+  local cur="${PPID}"
+  local hop=0
+  while [[ -n "${cur}" && "${cur}" =~ ^[0-9]+$ && "${cur}" -gt 1 && "${hop}" -lt 64 ]]; do
+    ANCESTOR_PIDS+="${cur} "
+    local stat_line rest ppid
+    stat_line="$(< "/proc/${cur}/stat")" 2>/dev/null || break
+    rest="${stat_line##*) }"
+    read -r _ ppid _ <<< "${rest}"
+    [[ -n "${ppid}" && "${ppid}" != "${cur}" ]] || break
+    cur="${ppid}"
+    hop=$((hop + 1))
+  done
+}
+init_ancestor_pids
+
+is_self_or_ancestor_pid() {
+  local target="${1:-}"
+  [[ -n "${target}" ]] || return 1
+  [[ "${target}" == "${BASHPID:-}" || "${ANCESTOR_PIDS}" == *" ${target} "* ]]
+}
+
+is_qa_pid() {
+  local pid="${1:-}"
+  [[ -n "${pid}" && -d "/proc/${pid}" ]] || return 1
+  if is_self_or_ancestor_pid "${pid}"; then
+    return 1
+  fi
+  if { tr '\0' '\n' < "/proc/${pid}/environ"; } 2>/dev/null | grep -qx "DSH_QA_INSTANCE=1"; then
+    return 0
+  fi
+  local real_root
+  real_root="$(realpath -m "${TEST_ROOT}")"
+  # Only match runtime isolation directories/files, never arbitrary CLI args like /tmp/dsh-plugin-qa/*.tgz
+  { tr '\0' '\n' < "/proc/${pid}/cmdline"; } 2>/dev/null \
+    | grep -qF -e "--user-data-dir=${real_root}/electron-user-data" \
+               -e "${real_root}/electron-user-data/" \
+               -e "${real_root}/dsh-home/" \
+               -e "${real_root}/Xauthority"
+}
+
+port_in_use() {
+  local port="$1"
+  ss -ltn "sport = :${port}" 2>/dev/null | grep -q LISTEN
+}
+
+start_xvfb() {
+  if [[ -f "${XVFB_PID_FILE}" && -f "${DISPLAY_FILE}" ]]; then
+    local xpid
+    xpid="$(cat "${XVFB_PID_FILE}" 2>/dev/null || true)"
+    if is_qa_pid "${xpid}"; then
+      return 0
+    fi
+    rm -f "${XVFB_PID_FILE}" "${DISPLAY_FILE}"
+  fi
+
+  rm -f "${XAUTH_FILE}" "${TEST_ROOT}/display.num"
+  touch "${XAUTH_FILE}"
+  exec 3> "${TEST_ROOT}/display.num"
+  env DSH_QA_INSTANCE=1 Xvfb -displayfd 3 -screen 0 "${XVFB_RES}x24" +extension RANDR -nolisten tcp -auth "${XAUTH_FILE}" \
+    >"${XVFB_LOG_FILE}" 2>&1 < /dev/null &
+  local xpid=$!
+  echo "${xpid}" > "${XVFB_PID_FILE}"
+
+  for _ in $(seq 1 40); do
+    [[ -s "${TEST_ROOT}/display.num" ]] && break
+    kill -0 "${xpid}" 2>/dev/null || break
+    sleep 0.1
+  done
+  exec 3>&-
+
+  [[ -s "${TEST_ROOT}/display.num" ]] || die "Xvfb 启动失败，请查看 ${XVFB_LOG_FILE}"
+  local disp
+  disp=":$(tr -d ' \n' < "${TEST_ROOT}/display.num")"
+  rm -f "${TEST_ROOT}/display.num"
+  xauth -f "${XAUTH_FILE}" add "${disp}" . "$(mcookie)"
+  echo "${disp}" > "${DISPLAY_FILE}"
+}
+
+stop_xvfb() {
+  local disp=""
+  [[ -f "${DISPLAY_FILE}" ]] && disp="$(cat "${DISPLAY_FILE}" 2>/dev/null || true)"
+  if [[ -f "${XVFB_PID_FILE}" ]]; then
+    local xpid
+    xpid="$(cat "${XVFB_PID_FILE}" 2>/dev/null || true)"
+    if is_qa_pid "${xpid}"; then
+      kill -TERM "${xpid}" 2>/dev/null || true
+      for _ in $(seq 1 20); do
+        kill -0 "${xpid}" 2>/dev/null || break
+        sleep 0.1
+      done
+      kill -KILL "${xpid}" 2>/dev/null || true
+    fi
+    rm -f "${XVFB_PID_FILE}"
+  fi
+  rm -f "${DISPLAY_FILE}" "${XAUTH_FILE}"
+  # 兜底清理已死进程的 X11 锁与 socket（防止异常退出残留）
+  if [[ "${disp}" == :* ]]; then
+    local dnum="${disp#:}"
+    local lf="/tmp/.X${dnum}-lock"
+    if [[ -O "${lf}" ]]; then
+      local lpid
+      lpid="$(tr -d ' \n' < "${lf}" 2>/dev/null || true)"
+      if [[ -z "${lpid}" ]] || ! kill -0 "${lpid}" 2>/dev/null; then
+        rm -f "${lf}" "/tmp/.X11-unix/X${dnum}"
+      fi
+    fi
+  fi
+}
+
+cmd_record_start() {
+  command -v ffmpeg >/dev/null 2>&1 || die "找不到 ffmpeg (/usr/bin/ffmpeg)"
+  if [[ -f "${REC_PID_FILE}" ]]; then
+    local rpid
+    rpid="$(cat "${REC_PID_FILE}" 2>/dev/null || true)"
+    if is_qa_pid "${rpid}"; then
+      echo "[dsh-desktop-qa] 录屏已在进行中 (PID=${rpid}, 输出=$(cat "${REC_OUT_FILE}" 2>/dev/null || echo 'unknown'))"
+      return 0
+    fi
+    rm -f "${REC_PID_FILE}"
+  fi
+
+  [[ -f "${XVFB_PID_FILE}" && -f "${DISPLAY_FILE}" ]] || die "隐藏 Xvfb 尚未运行，请先执行 'dsh-desktop-qa up' 或使用 'dsh-desktop-qa up --record [out.mp4]'"
+  local xpid disp out_path
+  xpid="$(cat "${XVFB_PID_FILE}" 2>/dev/null || true)"
+  is_qa_pid "${xpid}" || die "隐藏 Xvfb 进程不存在，请重新执行 'dsh-desktop-qa up'"
+  disp="$(cat "${DISPLAY_FILE}")"
+
+  out_path="${1:-${TEST_ROOT}/recording.mp4}"
+  mkdir -p "$(dirname "${out_path}")"
+  out_path="$(realpath -m "${out_path}")"
+  rm -f "${out_path}"
+
+  env DSH_QA_INSTANCE=1 DISPLAY="${disp}" XAUTHORITY="${XAUTH_FILE}" \
+    ffmpeg -y \
+      -f x11grab -framerate "${REC_FPS}" -video_size "${XVFB_RES}" -draw_mouse 1 -i "${disp}" \
+      -c:v libx264 -preset ultrafast -crf 23 -pix_fmt yuv420p \
+      "${out_path}" >"${REC_LOG_FILE}" 2>&1 < /dev/null &
+  local rpid=$!
+  sleep 0.3
+  kill -0 "${rpid}" 2>/dev/null || { tail -n 25 "${REC_LOG_FILE}" >&2 || true; die "ffmpeg 录屏启动失败"; }
+
+  echo "${rpid}" > "${REC_PID_FILE}"
+  echo "${out_path}" > "${REC_OUT_FILE}"
+  echo "[dsh-desktop-qa] 已开启 Xvfb 录屏 (${XVFB_RES} @ ${REC_FPS}fps, PID=${rpid}) -> ${out_path}"
+}
+
+cmd_record_stop() {
+  if [[ ! -f "${REC_PID_FILE}" ]]; then
+    return 0
+  fi
+  local rpid out_path
+  rpid="$(cat "${REC_PID_FILE}" 2>/dev/null || true)"
+  out_path="$(cat "${REC_OUT_FILE}" 2>/dev/null || echo '')"
+  if is_qa_pid "${rpid}"; then
+    echo "[dsh-desktop-qa] 正在安全封包录屏文件 (SIGINT -> PID=${rpid}) ..."
+    kill -INT "${rpid}" 2>/dev/null || true
+    for _ in $(seq 1 40); do
+      kill -0 "${rpid}" 2>/dev/null || break
+      sleep 0.25
+    done
+    kill -KILL "${rpid}" 2>/dev/null || true
+  fi
+  rm -f "${REC_PID_FILE}"
+  if [[ -n "${out_path}" && -f "${out_path}" ]]; then
+    echo "[dsh-desktop-qa] 录屏已保存: ${out_path} ($(du -h "${out_path}" | awk '{print $1}'))"
+  fi
+}
+
+ensure_profile_initialized() {
+  if [[ -f "${TEST_DSH_HOME}/profiles/desktop/package.json" ]]; then
+    return 0
+  fi
+  echo "[dsh-desktop-qa] 首次初始化隔离 Desktop profile (${TEST_DSH_HOME}/profiles/desktop) ..."
+  start_xvfb
+  local disp
+  disp="$(cat "${DISPLAY_FILE}")"
+  setsid env \
+    DSH_QA_INSTANCE=1 \
+    DSH_HOME="${TEST_DSH_HOME}" \
+    DISPLAY="${disp}" \
+    XAUTHORITY="${XAUTH_FILE}" \
+    "${DSH_BIN}" \
+      --no-sandbox \
+      --user-data-dir="${USER_DATA_DIR}" \
+      --ozone-platform=x11 \
+      --disable-gpu \
+      --disable-gpu-sandbox \
+    >"${LOG_FILE}" 2>&1 < /dev/null &
+  local boot_pid=$!
+  echo "${boot_pid}" > "${APP_PID_FILE}"
+
+  local inited=0
+  for _ in $(seq 1 40); do
+    if [[ -f "${TEST_DSH_HOME}/profiles/desktop/package.json" && ! -e "${TEST_DSH_HOME}/profiles/desktop/lock" ]] \
+       && grep -q "^dsh web:" "${LOG_FILE}" 2>/dev/null; then
+      inited=1
+      break
+    fi
+    kill -0 "${boot_pid}" 2>/dev/null || break
+    sleep 0.5
+  done
+  cmd_down
+  if [[ "${inited}" -ne 1 || ! -f "${TEST_DSH_HOME}/profiles/desktop/package.json" ]]; then
+    tail -n 40 "${LOG_FILE}" >&2 || true
+    die "隔离 Desktop profile 初始化失败"
+  fi
+}
+
+cmd_install() {
+  (( $# >= 1 )) || die "用法: dsh-desktop-qa install <plugin.tgz> [more.tgz...]"
+  assert_isolation
+  local pkgs=()
+  for p in "$@"; do
+    [[ -f "$p" ]] || die "归档文件不存在: $p"
+    pkgs+=("$(realpath "$p")")
+  done
+  # dsh plugin --profile desktop 要求隔离实例先初始化过一次且当前处于退出态
+  cmd_down
+  ensure_profile_initialized
+  echo "[dsh-desktop-qa] 使用内置 CLI ($("${DSH_CLI}" --version)) 安装插件到 ${TEST_DSH_HOME}/profiles/desktop ..."
+  npm_config_store_dir="${TEST_ROOT}/pnpm-store" DSH_HOME="${TEST_DSH_HOME}" "${DSH_CLI}" plugin --profile desktop add --ignore-scripts "${pkgs[@]}"
+}
+
+cmd_up() {
+  local do_record=0
+  local rec_target=""
+  while (( $# > 0 )); do
+    case "$1" in
+      --record)
+        do_record=1
+        if [[ -n "${2:-}" && "${2:0:1}" != "-" ]]; then
+          rec_target="$2"
+          shift 2
+        else
+          shift
+        fi
+        ;;
+      *)
+        die "未知参数: $1（用法: dsh-desktop-qa up [--record [path.mp4]]）"
+        ;;
+    esac
+  done
+
+  assert_isolation
+  if [[ -f "${APP_PID_FILE}" ]]; then
+    local old_pid
+    old_pid="$(cat "${APP_PID_FILE}" 2>/dev/null || true)"
+    if is_qa_pid "${old_pid}"; then
+      echo "[dsh-desktop-qa] 隔离实例已在运行 (PID=${old_pid}, CDP=127.0.0.1:${CDP_PORT})"
+      if [[ "${do_record}" -eq 1 ]]; then
+        cmd_record_start "${rec_target}"
+      fi
+      return 0
+    fi
+    rm -f "${APP_PID_FILE}"
+  fi
+
+  if port_in_use "${CDP_PORT}"; then
+    die "端口 127.0.0.1:${CDP_PORT} 已被其它进程占用，请检查或通过 DSH_CDP_PORT 指定新端口"
+  fi
+
+  start_xvfb
+  local disp
+  disp="$(cat "${DISPLAY_FILE}")"
+
+  # 若指定 --record，在 Electron 拉起前先启动录屏，完整捕获冷启动与首屏过场动画
+  if [[ "${do_record}" -eq 1 ]]; then
+    cmd_record_start "${rec_target}"
+  fi
+
+  echo "[dsh-desktop-qa] 在隐藏 Xvfb (${disp}, ${XVFB_RES}) 中启动隔离 DSH Desktop ..."
+  setsid env \
+    DSH_QA_INSTANCE=1 \
+    DSH_HOME="${TEST_DSH_HOME}" \
+    DISPLAY="${disp}" \
+    XAUTHORITY="${XAUTH_FILE}" \
+    ACCESSIBILITY_ENABLED=1 \
+    NO_AT_BRIDGE=0 \
+    "${DSH_BIN}" \
+      --no-sandbox \
+      --user-data-dir="${USER_DATA_DIR}" \
+      --remote-debugging-port="${CDP_PORT}" \
+      --remote-debugging-address=127.0.0.1 \
+      --ozone-platform=x11 \
+      --disable-gpu \
+      --disable-gpu-sandbox \
+    >"${LOG_FILE}" 2>&1 < /dev/null &
+
+  local root_pid=$!
+  echo "${root_pid}" > "${APP_PID_FILE}"
+
+  # 等待 CDP 端口与 Desktop Host 后端同时就绪（最长 20 秒）
+  local ready=0
+  for _ in $(seq 1 40); do
+    if curl -fsS "http://127.0.0.1:${CDP_PORT}/json/version" >/dev/null 2>&1 \
+       && grep -q "^dsh web:" "${LOG_FILE}" 2>/dev/null; then
+      ready=1
+      break
+    fi
+    kill -0 "${root_pid}" 2>/dev/null || break
+    sleep 0.5
+  done
+
+  if [[ "${ready}" -ne 1 ]]; then
+    echo "[dsh-desktop-qa] 启动失败，最近日志：" >&2
+    tail -n 40 "${LOG_FILE}" >&2 || true
+    cmd_down || true
+    exit 1
+  fi
+
+  echo "[dsh-desktop-qa] CDP 已就绪 (http://127.0.0.1:${CDP_PORT})，等待前端插件与默认会话树加载 ..."
+  cmd_enter_workspace
+}
+
+cmd_enter_workspace() {
+  for _ in $(seq 1 20); do
+    if curl -fsS "http://127.0.0.1:${CDP_PORT}/json/list" | grep -q '"type": *"page"'; then
+      break
+    fi
+    sleep 0.5
+  done
+
+  agent-browser --session "${AB_SESSION}" connect "${CDP_PORT}" >/dev/null
+  agent-browser --session "${AB_SESSION}" tab --url "*welcome.html*" >/dev/null 2>&1 || true
+  local url
+  url="$(agent-browser --session "${AB_SESSION}" get url 2>/dev/null || true)"
+  if [[ "${url}" == *"welcome.html"* ]]; then
+    echo "[dsh-desktop-qa] 检测到首次启动 Welcome 页，自动执行无凭据跳过 ..."
+    agent-browser --session "${AB_SESSION}" wait "#api-key" >/dev/null
+    agent-browser --session "${AB_SESSION}" click "#api-key" >/dev/null
+    agent-browser --session "${AB_SESSION}" wait "#skip-key" >/dev/null
+    agent-browser --session "${AB_SESSION}" click "#skip-key" >/dev/null
+    for _ in $(seq 1 20); do
+      if curl -fsS "http://127.0.0.1:${CDP_PORT}/json/list" | grep -q 'dsh-app://app/'; then
+        break
+      fi
+      sleep 0.5
+    done
+    agent-browser --session "${AB_SESSION}" close >/dev/null 2>&1 || true
+    agent-browser --session "${AB_SESSION}" connect "${CDP_PORT}" >/dev/null
+  fi
+  agent-browser --session "${AB_SESSION}" tab --url "dsh-app://app/*" >/dev/null 2>&1 || true
+
+  # 等待前端跨过 "Loading plugins..." / "正在加载设置..." 且默认工作区会话树挂载完成
+  for _ in $(seq 1 30); do
+    local snap
+    snap="$(agent-browser --session "${AB_SESSION}" snapshot -i 2>/dev/null || true)"
+    if echo "${snap}" | grep -qE 'treeitem "(新会话|New|default-workspace|默认工作区)"'; then
+      break
+    fi
+    sleep 0.4
+  done
+  echo "[dsh-desktop-qa] 当前活动页面就绪: $(agent-browser --session "${AB_SESSION}" get url 2>/dev/null || echo 'unknown')"
+}
+
+cmd_status() {
+  echo "TEST_ROOT    : ${TEST_ROOT}"
+  echo "TEST_DSH_HOME: ${TEST_DSH_HOME}"
+  echo "XVFB_DISPLAY : $(cat "${DISPLAY_FILE}" 2>/dev/null || echo 'none') (${XVFB_RES})"
+  echo "CDP_ENDPOINT : http://127.0.0.1:${CDP_PORT}"
+  if [[ -f "${REC_PID_FILE}" ]] && is_qa_pid "$(cat "${REC_PID_FILE}" 2>/dev/null || true)"; then
+    echo "RECORDING    : ACTIVE (PID=$(cat "${REC_PID_FILE}"), file=$(cat "${REC_OUT_FILE}" 2>/dev/null || echo 'unknown'))"
+  elif [[ -f "${REC_OUT_FILE}" && -f "$(cat "${REC_OUT_FILE}" 2>/dev/null || true)" ]]; then
+    local last_rec
+    last_rec="$(cat "${REC_OUT_FILE}")"
+    echo "RECORDING    : STOPPED (last=${last_rec}, size=$(du -h "${last_rec}" | awk '{print $1}'))"
+  else
+    echo "RECORDING    : NONE"
+  fi
+  if [[ -f "${APP_PID_FILE}" ]] && is_qa_pid "$(cat "${APP_PID_FILE}" 2>/dev/null || true)"; then
+    echo "PROCESS      : RUNNING (PGID/PID=$(cat "${APP_PID_FILE}"))"
+    curl -fsS "http://127.0.0.1:${CDP_PORT}/json/list" \
+      | node -e 'const fs=require("fs");const t=JSON.parse(fs.readFileSync(0,"utf8"));console.log("CDP TARGETS  :", t.map(x=>({type:x.type,title:x.title,url:x.url})));' || true
+  else
+    echo "PROCESS      : STOPPED"
+  fi
+}
+
+cmd_down() {
+  # 1. 先以 SIGINT 优雅结束 ffmpeg 录屏，确保在 Xvfb 关闭前刷出完整的 MP4 moov 索引
+  cmd_record_stop
+  # 2. 断开 agent-browser CDP 会话
+  agent-browser --session "${AB_SESSION}" close >/dev/null 2>&1 || true
+  # 3. 终止隔离 Electron 进程组
+  if [[ -f "${APP_PID_FILE}" ]]; then
+    local pid
+    pid="$(cat "${APP_PID_FILE}" 2>/dev/null || true)"
+    if is_qa_pid "${pid}"; then
+      echo "[dsh-desktop-qa] 终止隔离 Desktop 进程组 PGID=${pid} ..."
+      kill -TERM -- "-${pid}" 2>/dev/null || kill -TERM "${pid}" 2>/dev/null || true
+      for _ in $(seq 1 20); do
+        kill -0 "${pid}" 2>/dev/null || break
+        sleep 0.25
+      done
+      kill -KILL -- "-${pid}" 2>/dev/null || true
+    fi
+    rm -f "${APP_PID_FILE}"
+  fi
+  local xpid=""
+  [[ -f "${XVFB_PID_FILE}" ]] && xpid="$(cat "${XVFB_PID_FILE}" 2>/dev/null || true)"
+  for p in /proc/[0-9]*; do
+    [[ -O "${p}" ]] || continue
+    local cand="${p#/proc/}"
+    [[ "${cand}" == "${xpid}" ]] && continue
+    if is_qa_pid "${cand}"; then
+      kill -TERM "${cand}" 2>/dev/null || true
+    fi
+  done
+  # 4. 最后关闭 Xvfb，确保 /tmp/.X*-lock 与 socket 零残留
+  stop_xvfb
+}
+
+cmd_clean() {
+  cmd_down
+  assert_isolation
+  echo "[dsh-desktop-qa] 清理隔离目录 ${TEST_ROOT} ..."
+  rm -rf "${TEST_ROOT}"
+}
+
+case "${1:-help}" in
+  install)      shift; cmd_install "$@" ;;
+  up)           shift; cmd_up "$@" ;;
+  enter)        cmd_enter_workspace ;;
+  record-start) shift; cmd_record_start "$@" ;;
+  record-stop)  cmd_record_stop ;;
+  status)       cmd_status ;;
+  down)         cmd_down ;;
+  clean)        cmd_clean ;;
+  *)
+    echo "用法: dsh-desktop-qa {install <tgz...>|up [--record [path.mp4]]|record-start [path.mp4]|record-stop|enter|status|down|clean}"
+    exit 1
+    ;;
+esac

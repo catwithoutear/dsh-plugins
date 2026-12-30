@@ -28,6 +28,21 @@ Unified DeepSeek Harness (DSH) custom plugin market index (`format: 1`) and onli
 - `dsh-redmine`: `https://raw.githubusercontent.com/catwithoutear/dsh-plugins/main/updates/dsh-redmine.json`
 - `dsh-keystone`: `https://raw.githubusercontent.com/catwithoutear/dsh-plugins/main/updates/dsh-keystone.json`
 
+## Desktop QA Tooling & Skill (`dsh-desktop-qa`)
+
+This repository also version-controls the Linux X11 isolated DSH Desktop QA runner and its companion agent skill:
+
+- `tools/dsh-desktop-qa` — isolated `Xvfb` + `DSH_HOME` + `electron-user-data` runner with CDP (`19222`) and `ffmpeg` (`x11grab`) recording.
+- `skills/dsh-plugin-qa/SKILL.md` — L1/L2/L3 verification routing and dual-evidence (`mp4` + lossless `png`) checklist.
+
+Link both into `~/.local/bin/dsh-desktop-qa` and `~/.agents/skills/dsh-plugin-qa`:
+
+```bash
+node scripts/install-qa-tooling.mjs --dry-run
+node scripts/install-qa-tooling.mjs --force
+node scripts/install-qa-tooling.mjs --check
+```
+
 ## Local Verification
 
 ```bash
